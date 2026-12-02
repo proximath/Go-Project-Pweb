@@ -81,3 +81,14 @@ func requireLogin(next protectedHandler) http.HandlerFunc {
 		next(w, r, s)
 	}
 }
+
+// requireAdmin: logged in AND role = admin, otherwise 403.
+func requireAdmin(next protectedHandler) http.HandlerFunc {
+	return requireLogin(func(w http.ResponseWriter, r *http.Request, s Session) {
+		if !s.IsAdmin() {
+			http.Error(w, "403 - Access denied. This page is for admins only.", http.StatusForbidden)
+			return
+		}
+		next(w, r, s)
+	})
+}

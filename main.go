@@ -18,11 +18,13 @@ func main() {
 	// Public pages
 	mux.HandleFunc("/login", loginHandler)
 	mux.HandleFunc("/logout", logoutHandler)
-	// Logged-in users only
+	// Any logged-in user
 	mux.HandleFunc("GET /{$}", requireLogin(indexHandler))
 	mux.HandleFunc("/create", requireLogin(createHandler))
 	mux.HandleFunc("/edit", requireLogin(editHandler))
-	mux.HandleFunc("/delete", requireLogin(deleteHandler))
+	// Admins only
+	mux.HandleFunc("/delete", requireAdmin(deleteHandler))
+	mux.HandleFunc("/users", requireAdmin(usersHandler))
 	log.Println("Server running at http://localhost:8080")
 	log.Fatal(http.ListenAndServe(":8080", mux))
 }
