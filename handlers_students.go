@@ -26,9 +26,11 @@ type StudentForm struct {
 	MajorID int
 }
 type IndexPage struct {
+	User     Session
 	Students []StudentRow
 }
 type FormPage struct {
+	User    Session
 	Student StudentForm
 	Majors  []Major
 	Error   string
@@ -36,7 +38,7 @@ type FormPage struct {
 
 // ---------- Dashboard with JOIN ----------
 
-func indexHandler(w http.ResponseWriter, r *http.Request) {
+func indexHandler(w http.ResponseWriter, r *http.Request, s Session) {
 	rows, err := db.Query(`
 		SELECT s.id, s.nim, s.name, m.name AS major_name
 		FROM students s
@@ -49,7 +51,7 @@ func indexHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
-	page := IndexPage{}
+	page := IndexPage{User: s}
 	for rows.Next() {
 		var st StudentRow
 		if err := rows.Scan(&st.ID, &st.NIM, &st.Name, &st.MajorName); err != nil {
@@ -125,7 +127,7 @@ func saveError(err error) string {
 }
 
 // ---------- Create ----------
-func createHandler(w http.ResponseWriter, r *http.Request) {
+func createHandler(w http.ResponseWriter, r *http.Request, s Session) {
 	majors, err := listMajors()
 	if err != nil {
 		log.Println(err)
@@ -133,7 +135,7 @@ func createHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	page := FormPage{Majors: majors}
+	page := FormPage{User: s, Majors: majors}
 	if r.Method == http.MethodPost {
 		page.Student = studentFromForm(r)
 		page.Error = validateStudent(page.Student)
@@ -154,7 +156,7 @@ func createHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // ---------- Edit ----------
-func editHandler(w http.ResponseWriter, r *http.Request) {
+func editHandler(w http.ResponseWriter, r *http.Request, s Session) {
 	id, _ := strconv.Atoi(r.URL.Query().Get("id"))
 	var current StudentForm
 
@@ -176,7 +178,7 @@ func editHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	page := FormPage{Student: current, Majors: majors}
+	page := FormPage{User: s, Student: current, Majors: majors}
 	if r.Method == http.MethodPost {
 		page.Student = studentFromForm(r)
 		page.Student.ID = id
@@ -198,7 +200,7 @@ func editHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // ---------- Delete ----------
-func deleteHandler(w http.ResponseWriter, r *http.Request) {
+func deleteHandler(w http.ResponseWriter, r *http.Request, s Session) {
 	// "5" becomes 5; "0 OR 1=1" fails to convert and becomes 0.
 	id, _ := strconv.Atoi(r.URL.Query().Get("id"))
 	if _, err := db.Exec("DELETE FROM students WHERE id = ?", id); err != nil {

@@ -15,10 +15,14 @@ func main() {
 	connectDB()
 	defer db.Close()
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", indexHandler)
-	mux.HandleFunc("/create", createHandler)
-	mux.HandleFunc("/edit", editHandler)
-	mux.HandleFunc("/delete", deleteHandler)
+	// Public pages
+	mux.HandleFunc("/login", loginHandler)
+	mux.HandleFunc("/logout", logoutHandler)
+	// Logged-in users only
+	mux.HandleFunc("GET /{$}", requireLogin(indexHandler))
+	mux.HandleFunc("/create", requireLogin(createHandler))
+	mux.HandleFunc("/edit", requireLogin(editHandler))
+	mux.HandleFunc("/delete", requireLogin(deleteHandler))
 	log.Println("Server running at http://localhost:8080")
 	log.Fatal(http.ListenAndServe(":8080", mux))
 }
