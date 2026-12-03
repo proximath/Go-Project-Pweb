@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"errors"
 	"net/http"
 
 	"golang.org/x/crypto/bcrypt"
@@ -9,6 +10,26 @@ import (
 
 type LoginPage struct {
 	Error string
+}
+
+// authenticate checks a username and password against the users table.
+// ok=false with err=nil means "wrong username or password" (we never say which).
+func authenticate(username, password string) (s Session, ok bool, err error) {
+	var hash string
+	err = db.QueryRow(
+		"SELECT id, username, password, role FROM users WHERE username = ?",
+		username).
+		Scan(&s.UserID, &s.Username, &hash, &s.Role)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Session{}, false, nil
+	}
+	if err != nil {
+		return Session{}, false, err
+	}
+	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {
+		return Session{}, false, nil
+	}
+	return s, true, nil
 }
 
 func loginHandler(w http.ResponseWriter, r *http.Request) {
